@@ -243,7 +243,7 @@ revoke all on public.customer_history_accounts from anon, authenticated;
 
 create or replace function public.normalize_customer_phone(p_phone text)
 returns text language plpgsql immutable
-set search_path=public,pg_temp as $
+set search_path=public,pg_temp as $$
 declare v text;
 begin
   v := regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');
@@ -252,7 +252,7 @@ begin
   end if;
   return v;
 end;
-$;
+$$;
 
 create or replace function public.register_customer_history(
   p_buyer_phone text,
@@ -260,12 +260,12 @@ create or replace function public.register_customer_history(
   p_pin text
 )
 returns jsonb language plpgsql security definer
-set search_path=public,pg_temp as $
+set search_path=public,pg_temp as $$
 declare v_phone text; v_hash text; v_attempts integer; v_locked timestamptz;
 begin
   v_phone := public.normalize_customer_phone(p_buyer_phone);
   if length(v_phone)<9 then return jsonb_build_object('ok',false,'message','Nomor WhatsApp tidak valid.'); end if;
-  if coalesce(p_pin,'') !~ '^[0-9]{6} then return jsonb_build_object('ok',false,'message','PIN harus tepat 6 angka.'); end if;
+  if coalesce(p_pin,'') !~ '^[0-9]{6}$' then return jsonb_build_object('ok',false,'message','PIN harus tepat 6 angka.'); end if;
   if not exists (
     select 1 from public.orders o
     where upper(o.order_code)=upper(trim(coalesce(p_order_code,'')))
@@ -291,14 +291,14 @@ begin
   insert into public.customer_history_accounts(phone,pin_hash) values(v_phone,crypt(p_pin,gen_salt('bf')));
   return jsonb_build_object('ok',true,'message','PIN berhasil dibuat.');
 end;
-$;
+$$;
 
 create or replace function public.get_customer_order_history(
   p_buyer_phone text,
   p_pin text
 )
 returns jsonb language plpgsql security definer
-set search_path=public,pg_temp as $
+set search_path=public,pg_temp as $$
 declare v_phone text; v_hash text; v_attempts integer; v_locked timestamptz; v_orders jsonb;
 begin
   v_phone := public.normalize_customer_phone(p_buyer_phone);
@@ -308,7 +308,7 @@ begin
   if v_locked is not null and v_locked>now() then
     return jsonb_build_object('ok',false,'message','Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
   end if;
-  if coalesce(p_pin,'') !~ '^[0-9]{6} or crypt(p_pin,v_hash)<>v_hash then
+  if coalesce(p_pin,'') !~ '^[0-9]{6}$' or crypt(p_pin,v_hash)<>v_hash then
     update public.customer_history_accounts
       set failed_attempts=failed_attempts+1,
           locked_until=case when failed_attempts+1>=5 then now()+interval '15 minutes' else null end
@@ -327,7 +327,7 @@ begin
   where public.normalize_customer_phone(o.buyer_phone)=v_phone;
   return jsonb_build_object('ok',true,'orders',v_orders);
 end;
-$;
+$$;
 
 revoke all on function public.normalize_customer_phone(text) from public;
 revoke all on function public.register_customer_history(text,text,text) from public;
@@ -343,14 +343,14 @@ returns table(
   created_at timestamptz,payment_method text,has_payment_proof boolean,
   delivery_photo_url text
 )
-language sql security definer set search_path=public,pg_temp as $
+language sql security definer set search_path=public,pg_temp as $$
   select o.id,o.order_code,o.total,o.status,o.fulfillment,o.created_at,
          o.payment_method,(o.payment_proof_path is not null),o.delivery_photo_url
   from public.orders o
   where upper(o.order_code)=upper(trim(p_order_code))
     and public.normalize_customer_phone(o.buyer_phone)=public.normalize_customer_phone(p_buyer_phone)
   limit 1;
-$;
+$$;
 revoke all on function public.lookup_order(text,text) from public;
 grant execute on function public.lookup_order(text,text) to anon,authenticated;
 
