@@ -60,7 +60,7 @@ returns text
 language plpgsql
 security definer
 set search_path=public,pg_temp
-as $
+as $$
 declare v_order_code text;
 begin
  insert into public.orders(
