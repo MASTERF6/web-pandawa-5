@@ -3,6 +3,9 @@
 -- Jalankan file ini sekali di Supabase SQL Editor; aman dijalankan ulang.
 
 grant usage on schema public to anon, authenticated;
+-- Izinkan sesi login membaca pesanan dan memperbarui status.
+-- RLS tetap membatasi baris hanya untuk admin terdaftar.
+grant select, update on public.orders to authenticated;
 grant execute on function public.is_store_admin() to authenticated;
 grant execute on function public.lookup_order(text,text) to anon, authenticated;
 grant execute on function public.order_is_received(bigint) to anon, authenticated;
