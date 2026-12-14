@@ -229,6 +229,10 @@ revoke all on function public.lookup_order(text,text) from public;
 grant execute on function public.lookup_order(text,text) to anon,authenticated;
 
 
+-- Pastikan pgcrypto tersedia pada schema extensions di Supabase.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
 -- Riwayat pelanggan lintas perangkat dengan PIN 6 digit.
 -- Kode pesanan + nomor WhatsApp diperlukan saat pendaftaran PIN pertama kali.
 create table if not exists public.customer_history_accounts (
@@ -273,7 +277,7 @@ begin
   ) then return jsonb_build_object('ok',false,'message','Kode pesanan dan nomor WhatsApp tidak cocok.'); end if;
 
   insert into public.customer_history_accounts(phone,pin_hash,failed_attempts,locked_until)
-  values(v_phone,crypt(p_pin,gen_salt('bf')),0,null)
+  values(v_phone,extensions.crypt(p_pin,extensions.gen_salt('bf')),0,null)
   on conflict(phone) do update
     set pin_hash=excluded.pin_hash,failed_attempts=0,locked_until=null;
   return jsonb_build_object('ok',true,'message','PIN berhasil dibuat atau diperbarui.');
@@ -294,7 +298,7 @@ begin
   if v_locked is not null and v_locked>now() then
     return jsonb_build_object('ok',false,'message','Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
   end if;
-  if coalesce(p_pin,'') !~ '^[0-9]{6}$' or crypt(p_pin,v_hash)<>v_hash then
+  if coalesce(p_pin,'') !~ '^[0-9]{6}$' or extensions.extensions.crypt(p_pin,v_hash)<>v_hash then
     update public.customer_history_accounts
       set failed_attempts=failed_attempts+1,
           locked_until=case when failed_attempts+1>=5 then now()+interval '15 minutes' else null end
