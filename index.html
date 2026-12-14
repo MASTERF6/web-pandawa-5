@@ -8,7 +8,7 @@
 <section class="section hide" id="admin"><h2>Admin Pandawa 5</h2><div class="admin"><aside class="panel adminnav"><button onclick="adminTab('orders')">Pesanan</button><button onclick="adminTab('foods')">Menu</button><button onclick="adminTab('settings')">Pengaturan</button><button onclick="adminTab('reviews')">Review</button><button onclick="adminTab('requests')">Request</button><button onclick="logout()">Keluar</button></aside><div class="panel" id="adminContent"></div></div></section></main><footer class="footer"><div class="wrap"><b>PANDAWA 5</b><p>Terima kasih telah mendukung usaha kuliner kami.</p></div></footer>
 <div class="modal hide" id="modal"><div class="modalbox" id="modalBody"></div></div>
 <script>
-const URL="GANTI_DENGAN_SUPABASE_PROJECT_URL",KEY="GANTI_DENGAN_SUPABASE_ANON_KEY";let db,foods=[],cats=[],cart=[],cfg={},cat="Semua";
+const URL="https://uijigoqmgshseljydqqv.supabase.co",KEY="sb_publishable_w778Z2IefvyRTUQa3pBz4w_YwDqCHeF";let db,foods=[],cats=[],cart=[],cfg={},cat="Semua";
 const $=x=>document.getElementById(x),cash=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function modal(s){$('modalBody').innerHTML=s;$('modal').classList.remove('hide')}function close(){$('modal').classList.add('hide')}
 async function init(){if(URL.startsWith('GANTI_'))return;$('foods').innerHTML='<div class="notice" style="grid-column:1/-1">Konfigurasi Supabase belum diisi. Ikuti README.md dan jalankan schema.sql.</div>';db=supabase.createClient(URL,KEY);await load()}
