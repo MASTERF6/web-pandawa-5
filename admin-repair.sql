@@ -36,10 +36,12 @@ grant select, update, delete on table public.customer_requests to authenticated;
 -- Sequence untuk kolom identity yang dipakai pada insert publik/admin.
 grant usage, select on sequence
   public.reviews_id_seq,
-  public.customer_requests_id_seq,
+  public.customer_requests_id_seq
+to anon, authenticated;
+grant usage, select on sequence
   public.foods_id_seq,
   public.categories_id_seq
-to anon, authenticated;
+to authenticated;
 
 -- Pastikan fungsi checkout tersedia dan dapat dipanggil oleh pelanggan.
 create or replace function public.create_order(p_order jsonb)
