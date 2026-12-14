@@ -158,6 +158,7 @@ async function loadCustomerHistory(phone,pin,box){
  box.innerHTML='<div class="notice"><b>Riwayat ditemukan: '+orders.length+' pesanan</b></div>'+orders.map(o=>'<div class="panel" style="margin-top:10px"><div class="row"><b>'+safe(o.order_code)+'</b><small>'+new Date(o.created_at).toLocaleString('id-ID')+'</small></div><p style="margin:8px 0">Status: <b>'+safe(labels[o.status]||o.status)+'</b><br>Total: <b>'+cash(o.total)+'</b><br>Metode: '+(o.fulfillment==='pickup'?'Ambil sendiri':'Diantar')+'</p><button type="button" class="alt" onclick="lookupHistoryOrder(decodeURIComponent(\''+encodeURIComponent(o.order_code)+'\'),decodeURIComponent(\''+encodeURIComponent(phone)+'\'))">Lihat detail</button></div>').join('');
 }
 async function lookupHistoryOrder(code,phone){
+ const lookup=$('lookup');if(lookup){lookup.elements.namedItem('code').value=code;lookup.elements.namedItem('phone').value=phone}
  const box=$('historyResult');if(!box)return;box.textContent='Memuat detail pesanan...';
  const {data,error}=await db.rpc('lookup_order',{p_order_code:code,p_buyer_phone:phone});
  if(error||!data?.length){box.textContent='Detail pesanan tidak dapat dimuat: '+(error?.message||'Pesanan tidak ditemukan.');return}
