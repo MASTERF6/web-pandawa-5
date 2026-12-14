@@ -96,7 +96,7 @@ begin
  ) returning order_code into v_order_code;
  return v_order_code;
 end;
-$;
+$$;
 revoke all on function public.create_order(jsonb) from public;
 grant execute on function public.create_order(jsonb) to anon,authenticated;
 
