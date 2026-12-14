@@ -211,6 +211,23 @@ $$;
 revoke all on function public.attach_payment_proof(text,text,text) from public;
 grant execute on function public.attach_payment_proof(text,text,text) to anon,authenticated;
 
+-- Foto penyerahan pesanan oleh kurir (opsional).
+alter table public.orders add column if not exists delivery_photo_url text;
+
+-- Lookup pelanggan hanya mengembalikan foto penyerahan untuk pesanan dengan kode + nomor HP yang cocok.
+drop function if exists public.lookup_order(text,text);
+create function public.lookup_order(p_order_code text,p_buyer_phone text)
+returns table(id bigint,order_code text,total integer,status text,fulfillment text,delivery_photo_url text)
+language sql security definer set search_path=public as $$
+ select o.id,o.order_code,o.total,o.status,o.fulfillment,o.delivery_photo_url
+ from public.orders o
+ where upper(o.order_code)=upper(trim(p_order_code))
+ and regexp_replace(o.buyer_phone,'[^0-9]','','g')=regexp_replace(p_buyer_phone,'[^0-9]','','g')
+ limit 1;
+$$;
+revoke all on function public.lookup_order(text,text) from public;
+grant execute on function public.lookup_order(text,text) to anon,authenticated;
+
 notify pgrst, 'reload schema';
 
 commit;
