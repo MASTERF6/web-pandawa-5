@@ -228,6 +228,132 @@ $$;
 revoke all on function public.lookup_order(text,text) from public;
 grant execute on function public.lookup_order(text,text) to anon,authenticated;
 
+
+-- Riwayat pelanggan lintas perangkat dengan PIN 6 digit.
+-- Kode pesanan + nomor WhatsApp diperlukan saat pendaftaran PIN pertama kali.
+create table if not exists public.customer_history_accounts (
+  phone text primary key,
+  pin_hash text not null,
+  failed_attempts integer not null default 0,
+  locked_until timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.customer_history_accounts enable row level security;
+revoke all on public.customer_history_accounts from anon, authenticated;
+
+create or replace function public.normalize_customer_phone(p_phone text)
+returns text language plpgsql immutable
+set search_path=public,pg_temp as $
+declare v text;
+begin
+  v := regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');
+  if left(v,1)='0' then v := '62'||substr(v,2);
+  elsif left(v,1)='8' then v := '62'||v;
+  end if;
+  return v;
+end;
+$;
+
+create or replace function public.register_customer_history(
+  p_buyer_phone text,
+  p_order_code text,
+  p_pin text
+)
+returns jsonb language plpgsql security definer
+set search_path=public,pg_temp as $
+declare v_phone text; v_hash text; v_attempts integer; v_locked timestamptz;
+begin
+  v_phone := public.normalize_customer_phone(p_buyer_phone);
+  if length(v_phone)<9 then return jsonb_build_object('ok',false,'message','Nomor WhatsApp tidak valid.'); end if;
+  if coalesce(p_pin,'') !~ '^[0-9]{6} then return jsonb_build_object('ok',false,'message','PIN harus tepat 6 angka.'); end if;
+  if not exists (
+    select 1 from public.orders o
+    where upper(o.order_code)=upper(trim(coalesce(p_order_code,'')))
+      and public.normalize_customer_phone(o.buyer_phone)=v_phone
+  ) then return jsonb_build_object('ok',false,'message','Kode pesanan dan nomor WhatsApp tidak cocok.'); end if;
+
+  select pin_hash,failed_attempts,locked_until into v_hash,v_attempts,v_locked
+  from public.customer_history_accounts where phone=v_phone for update;
+  if found then
+    if v_locked is not null and v_locked>now() then
+      return jsonb_build_object('ok',false,'message','Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+    end if;
+    if crypt(p_pin,v_hash)=v_hash then
+      update public.customer_history_accounts set failed_attempts=0,locked_until=null where phone=v_phone;
+      return jsonb_build_object('ok',true,'message','PIN sudah terdaftar. Riwayat siap dibuka.');
+    end if;
+    update public.customer_history_accounts
+      set failed_attempts=failed_attempts+1,
+          locked_until=case when failed_attempts+1>=5 then now()+interval '15 minutes' else null end
+      where phone=v_phone;
+    return jsonb_build_object('ok',false,'message','Nomor ini sudah memiliki PIN. PIN yang dimasukkan tidak cocok.');
+  end if;
+  insert into public.customer_history_accounts(phone,pin_hash) values(v_phone,crypt(p_pin,gen_salt('bf')));
+  return jsonb_build_object('ok',true,'message','PIN berhasil dibuat.');
+end;
+$;
+
+create or replace function public.get_customer_order_history(
+  p_buyer_phone text,
+  p_pin text
+)
+returns jsonb language plpgsql security definer
+set search_path=public,pg_temp as $
+declare v_phone text; v_hash text; v_attempts integer; v_locked timestamptz; v_orders jsonb;
+begin
+  v_phone := public.normalize_customer_phone(p_buyer_phone);
+  select pin_hash,failed_attempts,locked_until into v_hash,v_attempts,v_locked
+  from public.customer_history_accounts where phone=v_phone for update;
+  if not found then return jsonb_build_object('ok',false,'message','PIN belum dibuat. Gunakan bagian Buat PIN riwayat dan kode pesanan pertamamu.'); end if;
+  if v_locked is not null and v_locked>now() then
+    return jsonb_build_object('ok',false,'message','Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
+  end if;
+  if coalesce(p_pin,'') !~ '^[0-9]{6} or crypt(p_pin,v_hash)<>v_hash then
+    update public.customer_history_accounts
+      set failed_attempts=failed_attempts+1,
+          locked_until=case when failed_attempts+1>=5 then now()+interval '15 minutes' else null end
+      where phone=v_phone;
+    return jsonb_build_object('ok',false,'message','Nomor WhatsApp atau PIN salah. Setelah 5 kali gagal, akses dikunci sementara selama 15 menit.');
+  end if;
+  update public.customer_history_accounts set failed_attempts=0,locked_until=null where phone=v_phone;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',o.id,'order_code',o.order_code,'total',o.total,'status',o.status,
+    'fulfillment',o.fulfillment,'created_at',o.created_at,
+    'payment_method',o.payment_method,'has_payment_proof',(o.payment_proof_path is not null),
+    'delivery_photo_url',o.delivery_photo_url
+  ) order by o.created_at desc),'[]'::jsonb)
+  into v_orders
+  from public.orders o
+  where public.normalize_customer_phone(o.buyer_phone)=v_phone;
+  return jsonb_build_object('ok',true,'orders',v_orders);
+end;
+$;
+
+revoke all on function public.normalize_customer_phone(text) from public;
+revoke all on function public.register_customer_history(text,text,text) from public;
+revoke all on function public.get_customer_order_history(text,text) from public;
+grant execute on function public.register_customer_history(text,text,text) to anon,authenticated;
+grant execute on function public.get_customer_order_history(text,text) to anon,authenticated;
+
+-- Kembalikan kolom lengkap yang dipakai halaman detail lacak pesanan.
+drop function if exists public.lookup_order(text,text);
+create function public.lookup_order(p_order_code text,p_buyer_phone text)
+returns table(
+  id bigint,order_code text,total integer,status text,fulfillment text,
+  created_at timestamptz,payment_method text,has_payment_proof boolean,
+  delivery_photo_url text
+)
+language sql security definer set search_path=public,pg_temp as $
+  select o.id,o.order_code,o.total,o.status,o.fulfillment,o.created_at,
+         o.payment_method,(o.payment_proof_path is not null),o.delivery_photo_url
+  from public.orders o
+  where upper(o.order_code)=upper(trim(p_order_code))
+    and public.normalize_customer_phone(o.buyer_phone)=public.normalize_customer_phone(p_buyer_phone)
+  limit 1;
+$;
+revoke all on function public.lookup_order(text,text) from public;
+grant execute on function public.lookup_order(text,text) to anon,authenticated;
+
 notify pgrst, 'reload schema';
 
 commit;
