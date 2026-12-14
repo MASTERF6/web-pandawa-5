@@ -298,7 +298,7 @@ begin
   if v_locked is not null and v_locked>now() then
     return jsonb_build_object('ok',false,'message','Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
   end if;
-  if coalesce(p_pin,'') !~ '^[0-9]{6}$' or extensions.extensions.crypt(p_pin,v_hash)<>v_hash then
+  if coalesce(p_pin,'') !~ '^[0-9]{6}$' or extensions.crypt(p_pin,v_hash)<>v_hash then
     update public.customer_history_accounts
       set failed_attempts=failed_attempts+1,
           locked_until=case when failed_attempts+1>=5 then now()+interval '15 minutes' else null end
