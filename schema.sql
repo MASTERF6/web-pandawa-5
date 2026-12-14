@@ -84,3 +84,25 @@ grant execute on function public.create_order(jsonb) to anon,authenticated;
 
 -- Buat akun admin melalui Authentication > Users. Setelah itu jalankan query berikut dengan email admin:
 -- insert into public.admins(user_id) select id from auth.users where email='EMAIL_ADMIN_KAMU';
+
+
+-- Hak akses API Supabase. RLS di atas tetap menjadi pembatas setiap baris.
+grant usage on schema public to anon, authenticated;
+grant execute on function public.is_store_admin() to anon, authenticated;
+grant execute on function public.lookup_order(text,text) to anon, authenticated;
+grant execute on function public.order_is_received(bigint) to anon, authenticated;
+grant select on public.categories, public.foods to anon, authenticated;
+grant insert, update, delete on public.categories, public.foods to authenticated;
+grant select on public.store_settings to anon, authenticated;
+grant update on public.store_settings to authenticated;
+grant select, update on public.orders to authenticated;
+grant select, insert on public.reviews to anon, authenticated;
+grant update, delete on public.reviews to authenticated;
+grant insert on public.customer_requests to anon, authenticated;
+grant select, update, delete on public.customer_requests to authenticated;
+grant usage, select on sequence
+  public.reviews_id_seq,
+  public.customer_requests_id_seq,
+  public.foods_id_seq,
+  public.categories_id_seq
+to anon, authenticated;
