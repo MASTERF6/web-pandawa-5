@@ -1,7 +1,38 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pandawa 5</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
 :root{--g:#315b43;--bg:#f8f5ed;--ink:#24352b;--line:#e8e3d8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,sans-serif}.wrap{max-width:1100px;margin:auto;padding:20px}.nav{position:sticky;top:0;background:#fffdf5;padding:14px;border-bottom:1px solid var(--line)}.navin,.head,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:22px;font-weight:bold;color:var(--g)}h1,h2{font-family:Georgia,serif}h1{font-size:clamp(40px,7vw,68px);margin:10px 0}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:var(--g);color:white;font-weight:bold}.alt{background:#e8eee4;color:var(--g)}.hero{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:center;padding:45px 0}.hero p,.muted{color:#718075;line-height:1.7}.banner{height:300px;border-radius:22px;background:#dfe9ce;display:grid;place-items:center;font-size:80px;overflow:hidden}.banner img,.food img{width:100%;height:100%;object-fit:cover}.section{padding:25px 0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.food,.panel{background:#fffdf8;border:1px solid var(--line);border-radius:16px;overflow:hidden}.foodpic{height:145px;background:#eee9db;display:grid;place-items:center;font-size:50px}.foodbody{padding:13px}.foodbody p{font-size:12px;color:#718075;min-height:30px}.price{color:var(--g);font-weight:bold}.chips{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.chip{background:#e8eee4;color:var(--g)}.chip.on{background:var(--g);color:white}.panel{padding:18px}.field{margin:10px 0;display:flex;flex-direction:column;gap:6px}.field label{font-weight:bold;font-size:12px}.field input,.field textarea,.field select,input.search{padding:11px;border:1px solid var(--line);border-radius:9px}.field textarea{min-height:70px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.hide{display:none!important}.modal{position:fixed;inset:0;background:#14251bd9;display:grid;place-items:center;padding:15px;z-index:9}.modalbox{background:#fffdf8;padding:22px;border-radius:16px;width:min(570px,100%);max-height:90vh;overflow:auto}.notice{background:#edf2e7;color:var(--g);padding:12px;border-radius:10px}.row{padding:10px 0;border-bottom:1px solid var(--line)}.admin{display:grid;grid-template-columns:170px 1fr;gap:15px}.adminnav button{display:block;width:100%;text-align:left;margin:4px 0;background:#edf2e7;color:var(--g)}table{border-collapse:collapse;width:100%;font-size:12px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.tablewrap{overflow:auto}.review{padding:12px 0;border-bottom:1px solid var(--line)}.footer{margin-top:40px;background:#213c2d;color:white;padding:35px}.stars{color:#d68b32}@media(max-width:760px){.hero,.two,.admin{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.banner{height:220px}}@media(max-width:430px){.wrap{padding:14px}.grid{gap:8px}.foodpic{height:115px}.foodbody{padding:9px}.head{align-items:start;flex-direction:column}}
+
+/* Modern Pandawa 5 refresh */
+:root{--g:#24533b;--bg:#f7f7f1;--ink:#1e3026;--line:#e5e9df;--gold:#d49a43}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 85% 5%,#edf3e7 0,transparent 28%),var(--bg);color:var(--ink)}
+.nav{background:rgba(255,255,250,.88);backdrop-filter:blur(16px);border-bottom:1px solid #e5e9df;box-shadow:0 8px 30px #203b2410}
+.brand{letter-spacing:.5px;font-size:21px}
+.wrap{max-width:1180px}
+.hero{position:relative;min-height:410px;padding:54px 0 48px;gap:20px}
+.hero>div:first-child{padding:34px 0}
+.hero small{letter-spacing:2.5px}
+.hero h1{font-size:clamp(42px,6vw,72px);line-height:1.04;letter-spacing:-2px;color:#203c2b}
+.hero p{font-size:16px;max-width:480px}
+.banner{height:380px;background:linear-gradient(145deg,#e7efdf,#f5ead5);border:1px solid #e4e7d9;border-radius:30px;box-shadow:0 24px 60px #2b4c3017;position:relative}
+.banner:after{content:"";position:absolute;inset:14px;border:1px solid #ffffffa8;border-radius:22px;pointer-events:none}
+.banner img{object-fit:contain!important;padding:8px;position:relative;z-index:1}
+button{border-radius:999px;padding:12px 19px;box-shadow:0 5px 14px #315b4320;transition:transform .18s,box-shadow .18s}
+button:hover{transform:translateY(-2px);box-shadow:0 9px 20px #315b4330}
+.alt,.chip{border:1px solid #dfe7d9}
+.section{padding:34px 0}
+.section h2{font-size:clamp(27px,3vw,36px);letter-spacing:-.7px;color:#203c2b}
+.food,.panel{border:1px solid #e7e9df;border-radius:20px;box-shadow:0 10px 28px #263d2910;transition:transform .2s,box-shadow .2s}
+.food:hover{transform:translateY(-5px);box-shadow:0 18px 35px #263d291a}
+.foodpic{height:170px;background:linear-gradient(135deg,#f1f0e6,#e7eddf)}
+.foodbody{padding:17px}
+.foodbody h3{margin:3px 0 8px}
+.field input,.field textarea,.field select,input.search{border:1px solid #dfe5d9;border-radius:12px;background:#fff;outline:none}
+.field input:focus,.field textarea:focus,.field select:focus,input.search:focus{border-color:#6e9877;box-shadow:0 0 0 3px #6e987722}
+.chips{gap:9px}
+.chip{padding:10px 15px}
+.footer{border-radius:26px 26px 0 0}
+@media(max-width:760px){.hero{padding:28px 0}.hero>div:first-child{padding:12px 0}.banner{height:270px}.hero h1{letter-spacing:-1px}}
 </style></head><body><header class="nav"><div class="wrap navin"><div class="brand">🍲 PANDAWA 5</div><div><button class="alt" onclick="track()">Pesanan Saya</button> <button onclick="cartView()">Keranjang <span id="count">0</span></button></div></div></header>
-<main class="wrap"><section class="hero"><div><small style="color:#d9823d;font-weight:bold;letter-spacing:2px">RASA RUMAHAN, HANGAT DI HATI</small><h1>Hidangan lezat untuk setiap hari.</h1><p>Pilih makanan favorit, pesan dengan mudah, lalu ambil sendiri atau nikmati pengantaran ke rumah.</p><a href="#menu"><button>Jelajahi menu →</button></a></div><div class="banner" id="banner">🍛</div></section>
+<main class="wrap"><section class="hero"><div><small style="color:#d9823d;font-weight:bold;letter-spacing:2px">RASA RUMAHAN, HANGAT DI HATI</small><h1>Hidangan lezat untuk setiap hari.</h1><p>Pilih makanan favorit, pesan dengan mudah, lalu ambil sendiri atau nikmati pengantaran ke rumah.</p><a href="#menu"><button>Jelajahi menu →</button></a></div><div class="banner" id="banner"><img alt="Ilustrasi lima karakter Pandawa 5 membawa hidangan Nusantara" src="data:image/webp;base64,__BASE64__"></div></section>
 <section class="section" id="menu"><div class="head"><div><small>MENU PILIHAN</small><h2>Menu Pandawa 5</h2></div><input id="search" class="search" placeholder="Cari makanan..." oninput="draw()"></div><div class="chips" id="chips"></div><div class="grid" id="foods"><p>Hubungkan Supabase untuk memuat menu.</p></div></section>
 <section class="section"><h2>Review pelanggan</h2><div class="panel" id="reviews">Belum ada review.</div></section>
 <section class="section two" id="request"><div><small>PUNYA IDE MENU?</small><h2>Request masakan atau saran</h2><p class="muted">Ceritakan makanan yang ingin kamu lihat di Pandawa 5.</p></div><form class="panel" id="requestForm"><div class="field"><label>Nama</label><input name="customer_name" required></div><div class="field"><label>Nomor WhatsApp</label><input name="phone" required></div><div class="field"><label>Request / saran</label><textarea name="message" required></textarea></div><button>Kirim masukan</button></form></section>
