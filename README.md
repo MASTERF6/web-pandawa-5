@@ -1,18 +1,29 @@
 # Pandawa 5
-Website menu dan pemesanan makanan dengan GitHub Pages + Supabase.
+
+Website katalog dan pemesanan makanan untuk usaha keluarga. Frontend memakai GitHub Pages dan backend memakai Supabase.
+
+## Isi repository
+- `index.html`: storefront, checkout, pelacakan pesanan, review, form request, dan dashboard admin.
+- `schema.sql`: skema database awal. Jalankan **sekali saja** pada project Supabase Pandawa 5 yang masih baru.
+- `admin-repair.sql`: perbaikan aman untuk hak akses admin. File ini boleh dijalankan ulang.
+
+## Setup awal
+1. Gunakan project Supabase khusus Pandawa 5, bukan project untuk aplikasi lain.
+2. Buka Supabase SQL Editor, lalu jalankan seluruh isi `schema.sql` satu kali.
+3. Buat akun melalui Authentication → Users.
+4. Buka `admin-repair.sql`, ganti `GANTI_DENGAN_EMAIL_ADMIN` dengan email akun admin yang dibuat, lalu jalankan SQL tersebut.
+5. Pastikan URL project dan Publishable key di bagian atas `index.html` sesuai dengan project Pandawa 5. Gunakan hanya Publishable/anon key di frontend; jangan pernah menaruh service_role key di website.
+6. Aktifkan GitHub Pages: Settings → Pages → Deploy from a branch → `main` → `/ (root)`.
+
+## Login admin
+Klik tombol **Admin** di header. Dashboard hanya ditampilkan setelah autentikasi berhasil dan akun terdaftar pada tabel `public.admins`. Jika login gagal, pesan penyebab akan tampil pada form.
 
 ## Fitur
-Katalog dan kategori, pencarian, keranjang, checkout tamu, nama dan nomor pembeli, alamat serta Google Maps wajib untuk delivery, pickup gratis, ongkir yang dapat diatur admin termasuk gratis, WhatsApp, QRIS manual dengan upload bukti privat, pelacakan pesanan, dashboard admin, menu dan kategori, review dan balasan admin, serta request menu/saran.
+Katalog dan kategori, pencarian, keranjang, checkout tanpa akun pelanggan, alamat dan tautan Google Maps untuk pengantaran, pickup gratis, ongkir yang dapat diatur admin, konfirmasi WhatsApp, pembayaran QRIS manual dengan bukti privat, pelacakan pesanan, dashboard admin, pengelolaan menu/kategori, review dan balasan admin, serta request menu/saran.
 
-## Setup
-1. Buat project Supabase baru khusus Pandawa 5.
-2. Jalankan seluruh schema.sql di SQL Editor.
-3. Buat akun admin di Authentication > Users.
-4. Ganti EMAIL_ADMIN_KAMU di query paling bawah schema.sql lalu jalankan query tersebut.
-5. Ambil Project URL dan anon/public key dari Project Settings > API.
-6. Ganti GANTI_DENGAN_SUPABASE_PROJECT_URL dan GANTI_DENGAN_SUPABASE_ANON_KEY di index.html.
-7. Aktifkan GitHub Pages: Settings > Pages > Deploy from branch > main > /root.
-
-Jangan masukkan service_role key ke kode website. Login admin dengan klik dua kali logo PANDAWA 5 di header.
-
-QRIS baru tampil setelah URL gambar QRIS disimpan dan opsi diaktifkan admin. Pembayaran tetap diverifikasi manual. Ongkir versi awal berupa satu tarif tetap. Uji semua alur sebelum menerima pesanan sungguhan.
+## Catatan keamanan dan operasional
+- Jangan pernah memasukkan service_role key ke `index.html`.
+- QRIS baru tersedia setelah gambar disimpan dan QRIS diaktifkan admin. Pembayaran harus diverifikasi manual.
+- Ongkir versi awal memakai satu tarif tetap.
+- Jangan menjalankan ulang `schema.sql` pada database yang sudah berisi tabel dan policy; gunakan patch SQL khusus bila diperlukan.
+- Uji alur pesanan, pembayaran, dan akses admin sebelum menerima pesanan sungguhan.
