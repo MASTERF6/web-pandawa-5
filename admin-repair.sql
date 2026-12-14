@@ -12,9 +12,6 @@ select id from auth.users
 where lower(email) = lower('GANTI_DENGAN_EMAIL_ADMIN')
 on conflict (user_id) do nothing;
 
--- Meminta PostgREST memuat ulang daftar fungsi setelah perubahan.
-notify pgrst, 'reload schema';
-
 -- Secure guest checkout: return only the new order code, never expose order rows.
 create or replace function public.create_order(p_order jsonb)
 returns text
@@ -42,3 +39,6 @@ end;
 $$;
 revoke all on function public.create_order(jsonb) from public;
 grant execute on function public.create_order(jsonb) to anon,authenticated;
+
+-- Meminta PostgREST memuat ulang daftar fungsi setelah semua perubahan.
+notify pgrst, 'reload schema';
