@@ -21,7 +21,7 @@ grant update on table public.store_settings to authenticated;
 
 -- Pesanan: pelanggan membuat pesanan lewat RPC create_order.
 -- Admin membaca dan memperbarui status melalui dashboard.
-grant select, update on table public.orders to authenticated;
+grant select, insert, update, delete on table public.orders to authenticated;
 
 -- Review: publik boleh melihat review yang lolos policy dan mengirim review.
 -- Admin dapat mengelola review serta balasannya.
