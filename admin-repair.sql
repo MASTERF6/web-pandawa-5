@@ -90,4 +90,127 @@ on conflict (user_id) do nothing;
 -- Minta PostgREST memuat ulang daftar schema/fungsi.
 notify pgrst, 'reload schema';
 
+
+
+-- Riwayat pesanan: Google Maps dan bukti transfer bersifat opsional.
+do $$
+declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+    where conrelid='public.orders'::regclass
+      and contype='c'
+      and pg_get_constraintdef(oid) ilike '%maps_url%'
+      and pg_get_constraintdef(oid) ilike '%delivery_address%'
+  loop
+    execute format('alter table public.orders drop constraint %I',c.conname);
+  end loop;
+end $$;
+
+create or replace function public.validate_order_before_insert()
+returns trigger language plpgsql security definer set search_path=public as $$
+declare
+  item jsonb;
+  unit_price integer;
+  qty integer;
+  calc_sub integer := 0;
+  fee integer := 0;
+  cfg public.store_settings%rowtype;
+begin
+  if jsonb_typeof(new.items) <> 'array' or jsonb_array_length(new.items)=0 then
+    raise exception 'Keranjang kosong';
+  end if;
+  for item in select * from jsonb_array_elements(new.items) loop
+    select price into unit_price from public.foods
+    where id=(item->>'food_id')::bigint and is_available=true;
+    if unit_price is null then raise exception 'Menu tidak tersedia'; end if;
+    qty := greatest(1,least(99,(item->>'quantity')::integer));
+    calc_sub := calc_sub + unit_price * qty;
+  end loop;
+  select * into cfg from public.store_settings where id=1;
+  if new.fulfillment='delivery' then
+    fee := coalesce(cfg.delivery_fee,0);
+    if length(trim(new.delivery_address))<6 then
+      raise exception 'Alamat pengantaran wajib diisi';
+    end if;
+  else
+    fee := 0;
+    new.delivery_address := '';
+    new.maps_url := '';
+  end if;
+  if new.payment_method='qris'
+     and (not coalesce(cfg.qris_enabled,false) or nullif(cfg.qris_image_url,'') is null) then
+    raise exception 'QRIS belum diaktifkan';
+  end if;
+  new.subtotal := calc_sub;
+  new.delivery_fee := fee;
+  new.total := calc_sub + fee;
+  new.status := case
+    when new.payment_proof_path is not null then 'awaiting_verification'
+    else 'awaiting_confirmation'
+  end;
+  return new;
+end; $$;
+
+drop function if exists public.lookup_order(text,text);
+create function public.lookup_order(p_order_code text,p_buyer_phone text)
+returns table(
+  id bigint,
+  order_code text,
+  total integer,
+  status text,
+  fulfillment text,
+  created_at timestamptz,
+  payment_method text,
+  has_payment_proof boolean
+)
+language sql security definer set search_path=public as $$
+  select o.id,o.order_code,o.total,o.status,o.fulfillment,o.created_at,
+         o.payment_method,(o.payment_proof_path is not null)
+  from public.orders o
+  where upper(o.order_code)=upper(trim(p_order_code))
+    and regexp_replace(o.buyer_phone,'[^0-9]','','g')=
+        regexp_replace(p_buyer_phone,'[^0-9]','','g')
+  limit 1;
+$$;
+revoke all on function public.lookup_order(text,text) from public;
+grant execute on function public.lookup_order(text,text) to anon,authenticated;
+
+create or replace function public.attach_payment_proof(
+  p_order_code text,
+  p_buyer_phone text,
+  p_path text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path=public,pg_temp
+as $$
+declare changed integer;
+begin
+  if p_path !~ '^[0-9a-fA-F-]{36}-[a-zA-Z0-9._-]+$' then
+    raise exception 'Nama file bukti tidak valid';
+  end if;
+  if not exists(
+    select 1 from storage.objects
+    where bucket_id='payment-proofs' and name=p_path
+  ) then
+    raise exception 'File bukti pembayaran tidak ditemukan';
+  end if;
+  update public.orders
+  set payment_proof_path=p_path,status='awaiting_verification'
+  where upper(order_code)=upper(trim(p_order_code))
+    and regexp_replace(buyer_phone,'[^0-9]','','g')=
+        regexp_replace(p_buyer_phone,'[^0-9]','','g')
+    and payment_proof_path is null
+    and status in('awaiting_confirmation','awaiting_verification');
+  get diagnostics changed = row_count;
+  return changed=1;
+end;
+$$;
+revoke all on function public.attach_payment_proof(text,text,text) from public;
+grant execute on function public.attach_payment_proof(text,text,text) to anon,authenticated;
+
+notify pgrst, 'reload schema';
+
 commit;
