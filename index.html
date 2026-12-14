@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pandawa 5</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><style>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pandawa 5</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script><style>
 :root{--g:#315b43;--bg:#f8f5ed;--ink:#24352b;--line:#e8e3d8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,sans-serif}.wrap{max-width:1100px;margin:auto;padding:20px}.nav{position:sticky;top:0;background:#fffdf5;padding:14px;border-bottom:1px solid var(--line)}.navin,.head,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:22px;font-weight:bold;color:var(--g)}h1,h2{font-family:Georgia,serif}h1{font-size:clamp(40px,7vw,68px);margin:10px 0}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;background:var(--g);color:white;font-weight:bold}.alt{background:#e8eee4;color:var(--g)}.hero{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:center;padding:45px 0}.hero p,.muted{color:#718075;line-height:1.7}.banner{height:300px;border-radius:22px;background:#dfe9ce;display:grid;place-items:center;font-size:80px;overflow:hidden}.banner img,.food img{width:100%;height:100%;object-fit:cover}.section{padding:25px 0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.food,.panel{background:#fffdf8;border:1px solid var(--line);border-radius:16px;overflow:hidden}.foodpic{height:145px;background:#eee9db;display:grid;place-items:center;font-size:50px}.foodbody{padding:13px}.foodbody p{font-size:12px;color:#718075;min-height:30px}.price{color:var(--g);font-weight:bold}.chips{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.chip{background:#e8eee4;color:var(--g)}.chip.on{background:var(--g);color:white}.panel{padding:18px}.field{margin:10px 0;display:flex;flex-direction:column;gap:6px}.field label{font-weight:bold;font-size:12px}.field input,.field textarea,.field select,input.search{padding:11px;border:1px solid var(--line);border-radius:9px}.field textarea{min-height:70px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.hide{display:none!important}.modal{position:fixed;inset:0;background:#14251bd9;display:grid;place-items:center;padding:15px;z-index:9}.modalbox{background:#fffdf8;padding:22px;border-radius:16px;width:min(570px,100%);max-height:90vh;overflow:auto}.notice{background:#edf2e7;color:var(--g);padding:12px;border-radius:10px}.row{padding:10px 0;border-bottom:1px solid var(--line)}.admin{display:grid;grid-template-columns:170px 1fr;gap:15px}.adminnav button{display:block;width:100%;text-align:left;margin:4px 0;background:#edf2e7;color:var(--g)}table{border-collapse:collapse;width:100%;font-size:12px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.tablewrap{overflow:auto}.review{padding:12px 0;border-bottom:1px solid var(--line)}.footer{margin-top:40px;background:#213c2d;color:white;padding:35px}.stars{color:#d68b32}@media(max-width:760px){.hero,.two,.admin{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.banner{height:220px}}@media(max-width:430px){.wrap{padding:14px}.grid{gap:8px}.foodpic{height:115px}.foodbody{padding:9px}.head{align-items:start;flex-direction:column}}
 
 /* Modern Pandawa 5 refresh */
@@ -61,21 +61,44 @@ let overviewOrders=[];
 function exportSalesReport(days){
 if(typeof XLSX==='undefined'){alert('Library Excel belum termuat. Periksa koneksi lalu muat ulang.');return;}
 const paid=overviewOrders.filter(o=>['paid','preparing','delivering','received'].includes(o.status));
-const end=new Date();end.setHours(23,59,59,999);
-const start=new Date();start.setHours(0,0,0,0);
-if(Number(days)>0)start.setDate(start.getDate()-Number(days)+1);
-const rows=paid.filter(o=>{const d=new Date(o.created_at);return d>=start&&d<=end;});
-const detail=[['ID Pesanan','Tanggal','Status','Total (Rp)']];
-rows.forEach(o=>detail.push([o.id,new Date(o.created_at).toLocaleString('id-ID'),o.status,Number(o.total||0)]));
-const daily={};
-rows.forEach(o=>{const d=new Date(o.created_at);const key=d.toLocaleDateString('id-ID');if(!daily[key])daily[key]={count:0,revenue:0};daily[key].count++;daily[key].revenue+=Number(o.total||0);});
-const summary=[['Tanggal','Jumlah Pesanan Terverifikasi','Omzet (Rp)']];
-Object.keys(daily).forEach(k=>summary.push([k,daily[k].count,daily[k].revenue]));
-summary.push([]);
-summary.push(['TOTAL',rows.length,rows.reduce((n,o)=>n+Number(o.total||0),0)]);
+const endDate=new Date();endDate.setHours(23,59,59,999);
+const startDate=new Date();startDate.setHours(0,0,0,0);
+if(Number(days)>0)startDate.setDate(startDate.getDate()-Number(days)+1);
+else{const ts=paid.map(o=>new Date(o.created_at).getTime()).filter(Number.isFinite);if(ts.length){startDate.setTime(Math.min(...ts));startDate.setHours(0,0,0,0);}}
+const rows=paid.filter(o=>{const d=new Date(o.created_at);return d>=startDate&&d<=endDate}).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+const money=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+const period=Number(days)>0?days+' hari terakhir':'Semua waktu';
+const navy='244B34',green='477B56',pale='EAF2E9',gold='D6B66A',white='FFFFFF',ink='26352B',muted='65736A';
+const border={top:{style:'thin',color:'DCE5DC'},bottom:{style:'thin',color:'DCE5DC'},left:{style:'thin',color:'DCE5DC'},right:{style:'thin',color:'DCE5DC'}};
 const wb=XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(detail),'Detail Pesanan');
-XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(summary),'Rekap Harian');
+const detail=[['PANDAWA 5 · LAPORAN PENJUALAN'],['Periode',period],['Dibuat',new Date().toLocaleString('id-ID')],[],['ID Pesanan','Tanggal Transaksi','Status','Total (Rp)']];
+rows.forEach(o=>detail.push([String(o.id),new Date(o.created_at).toLocaleString('id-ID'),String(o.status).replaceAll('_',' '),Number(o.total||0)]));
+detail.push([],['TOTAL PESANAN','',rows.length,rows.reduce((n,o)=>n+Number(o.total||0),0)]);
+const ws1=XLSX.utils.aoa_to_sheet(detail);
+ws1['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}}];
+ws1['!cols']=[{wch:22},{wch:25},{wch:24},{wch:20}];
+ws1['!autofilter']={ref:'A5:D'+Math.max(5,5+rows.length)};
+ws1['!freeze']={xSplit:0,ySplit:5};
+ws1['!rows']=[{hpt:30},{hpt:22},{hpt:20},{hpt:9},{hpt:25}];
+const set=(ws,cell,style)=>{if(ws[cell])ws[cell].s=style;};
+set(ws1,'A1',{font:{name:'Aptos Display',sz:18,bold:true,color:{rgb:white}},fill:{fgColor:{rgb:navy}},alignment:{vertical:'center'}});
+['A5','B5','C5','D5'].forEach(k=>set(ws1,k,{font:{bold:true,color:{rgb:white}},fill:{fgColor:{rgb:green}},alignment:{horizontal:'center',vertical:'center'},border}));
+for(let r=5;r<5+rows.length;r++){for(let col=0;col<4;col++){const cell=XLSX.utils.encode_cell({r,c:col});if(ws1[cell])ws1[cell].s={font:{color:{rgb:ink}},fill:{fgColor:{rgb:r%2?pale:white}},border,alignment:{vertical:'center',horizontal:col===3?'right':'left'}};}const moneyCell='D'+(r+1);set(ws1,moneyCell,{numFmt:'"Rp" #,##0',font:{color:{rgb:ink}},fill:{fgColor:{rgb:r%2?pale:white}},border,alignment:{horizontal:'right'}});}
+const totalRow=6+rows.length;
+for(let col=0;col<4;col++){const cell=XLSX.utils.encode_cell({r:totalRow-1,c:col});if(ws1[cell])ws1[cell].s={font:{bold:true,color:{rgb:white}},fill:{fgColor:{rgb:navy}},border};}
+set(ws1,'D'+totalRow,{numFmt:'"Rp" #,##0',font:{bold:true,color:{rgb:white}},fill:{fgColor:{rgb:navy}},border});
+const daily={};rows.forEach(o=>{const d=new Date(o.created_at),k=d.toLocaleDateString('sv-SE');if(!daily[k])daily[k]={date:d,count:0,revenue:0};daily[k].count++;daily[k].revenue+=Number(o.total||0);});
+const entries=Object.values(daily).sort((a,b)=>a.date-b.date);
+const recap=[['PANDAWA 5 · REKAP OMZET HARIAN'],['Periode',period],[],['Tanggal','Jumlah Pesanan','Omzet (Rp)']];
+entries.forEach(x=>recap.push([x.date.toLocaleDateString('id-ID'),x.count,x.revenue]));
+recap.push([],['TOTAL',rows.length,rows.reduce((n,o)=>n+Number(o.total||0),0)]);
+const ws2=XLSX.utils.aoa_to_sheet(recap);ws2['!merges']=[{s:{r:0,c:0},e:{r:0,c:2}}];ws2['!cols']=[{wch:24},{wch:22},{wch:22}];ws2['!autofilter']={ref:'A4:C'+Math.max(4,4+entries.length)};ws2['!freeze']={xSplit:0,ySplit:4};ws2['!rows']=[{hpt:30},{hpt:22},{hpt:9},{hpt:25}];
+set(ws2,'A1',{font:{name:'Aptos Display',sz:18,bold:true,color:{rgb:white}},fill:{fgColor:{rgb:navy}},alignment:{vertical:'center'}});
+['A4','B4','C4'].forEach(k=>set(ws2,k,{font:{bold:true,color:{rgb:white}},fill:{fgColor:{rgb:green}},alignment:{horizontal:'center'},border}));
+for(let r=4;r<4+entries.length;r++){for(let col=0;col<3;col++){const cell=XLSX.utils.encode_cell({r,c:col});if(ws2[cell])ws2[cell].s={font:{color:{rgb:ink}},fill:{fgColor:{rgb:r%2?pale:white}},border};}set(ws2,'C'+(r+1),{numFmt:'"Rp" #,##0',font:{color:{rgb:ink}},fill:{fgColor:{rgb:r%2?pale:white}},border,alignment:{horizontal:'right'}});}
+const recapTotal=5+entries.length;for(let col=0;col<3;col++){const cell=XLSX.utils.encode_cell({r:recapTotal-1,c:col});if(ws2[cell])ws2[cell].s={font:{bold:true,color:{rgb:white}},fill:{fgColor:{rgb:navy}},border};}
+set(ws2,'C'+recapTotal,{numFmt:'"Rp" #,##0',font:{bold:true,color:{rgb:white}},fill:{fgColor:{rgb:navy}},border});
+XLSX.utils.book_append_sheet(wb,ws1,'Detail Pesanan');XLSX.utils.book_append_sheet(wb,ws2,'Rekap Harian');
 XLSX.writeFile(wb,'Pandawa5-Laporan-Penjualan.xlsx');
 }
 function renderOverviewReport(days){const host=$('salesReport');if(!host)return;const paid=overviewOrders.filter(o=>['paid','preparing','delivering','received'].includes(o.status));const end=new Date();end.setHours(23,59,59,999);const start=new Date();start.setHours(0,0,0,0);if(Number(days)>0)start.setDate(start.getDate()-Number(days)+1);else{const dates=paid.map(o=>new Date(o.created_at).getTime()).filter(Number.isFinite);start.setTime(dates.length?Math.min(...dates):end.getTime());start.setHours(0,0,0,0)}const filtered=paid.filter(o=>{const d=new Date(o.created_at);return d>=start&&d<=end});const dayMap={};for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const key=d.toLocaleDateString('sv-SE');dayMap[key]={date:new Date(d),revenue:0,count:0}}filtered.forEach(o=>{const key=new Date(o.created_at).toLocaleDateString('sv-SE');if(!dayMap[key])dayMap[key]={date:new Date(o.created_at),revenue:0,count:0};dayMap[key].revenue+=Number(o.total||0);dayMap[key].count++});let points=Object.values(dayMap);if(Number(days)===0&&points.length>90)points=points.slice(-90);const max=Math.max(1,...points.map(p=>p.revenue)),sum=filtered.reduce((n,o)=>n+Number(o.total||0),0);const recent=points.slice().reverse().slice(0,10);host.innerHTML='<div class="row" style="gap:18px;flex-wrap:wrap;margin-bottom:14px"><div><div class="muted" style="font-size:12px">Total omzet periode</div><b style="font-size:21px;color:#244b34">'+cash(sum)+'</b></div><div><div class="muted" style="font-size:12px">Pesanan terverifikasi</div><b style="font-size:21px;color:#244b34">'+filtered.length+'</b></div></div>'+(filtered.length?'<div style="display:flex;align-items:flex-end;gap:4px;height:180px;padding:12px 4px 0;border-bottom:1px solid #dce4d8;overflow-x:auto">'+points.map(p=>'<div title="'+p.date.toLocaleDateString('id-ID')+' · '+cash(p.revenue)+' · '+p.count+' pesanan" style="flex:1;min-width:5px;height:100%;display:flex;align-items:flex-end;justify-content:center"><div style="width: min(28px,85%);height:'+Math.max(3,p.revenue/max*100)+'%;background:#477b56;border-radius:5px 5px 0 0"></div></div>').join('')+'</div><div class="row" style="justify-content:space-between;margin:6px 0 18px"><span class="muted" style="font-size:11px">'+start.toLocaleDateString('id-ID')+'</span><span class="muted" style="font-size:11px">'+end.toLocaleDateString('id-ID')+'</span></div><h4>Rincian harian terbaru</h4><div class="tablewrap"><table><tr><th>Tanggal</th><th>Pesanan</th><th>Omzet</th></tr>'+recent.map(p=>'<tr><td>'+p.date.toLocaleDateString('id-ID')+'</td><td>'+p.count+'</td><td>'+cash(p.revenue)+'</td></tr>').join('')+'</table></div>':'<p class="muted">Belum ada pembayaran terverifikasi pada periode ini.</p>')}
