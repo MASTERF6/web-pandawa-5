@@ -102,7 +102,9 @@ grant insert on public.customer_requests to anon, authenticated;
 grant select, update, delete on public.customer_requests to authenticated;
 grant usage, select on sequence
   public.reviews_id_seq,
-  public.customer_requests_id_seq,
+  public.customer_requests_id_seq
+to anon, authenticated;
+grant usage, select on sequence
   public.foods_id_seq,
   public.categories_id_seq
-to anon, authenticated;
+to authenticated;
