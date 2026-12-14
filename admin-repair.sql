@@ -261,7 +261,7 @@ create or replace function public.register_customer_history(
 )
 returns jsonb language plpgsql security definer
 set search_path=public,pg_temp as $$
-declare v_phone text; v_hash text; v_attempts integer; v_locked timestamptz;
+declare v_phone text;
 begin
   v_phone := public.normalize_customer_phone(p_buyer_phone);
   if length(v_phone)<9 then return jsonb_build_object('ok',false,'message','Nomor WhatsApp tidak valid.'); end if;
@@ -272,27 +272,13 @@ begin
       and public.normalize_customer_phone(o.buyer_phone)=v_phone
   ) then return jsonb_build_object('ok',false,'message','Kode pesanan dan nomor WhatsApp tidak cocok.'); end if;
 
-  select pin_hash,failed_attempts,locked_until into v_hash,v_attempts,v_locked
-  from public.customer_history_accounts where phone=v_phone for update;
-  if found then
-    if v_locked is not null and v_locked>now() then
-      return jsonb_build_object('ok',false,'message','Terlalu banyak percobaan. Coba lagi setelah 15 menit.');
-    end if;
-    if crypt(p_pin,v_hash)=v_hash then
-      update public.customer_history_accounts set failed_attempts=0,locked_until=null where phone=v_phone;
-      return jsonb_build_object('ok',true,'message','PIN sudah terdaftar. Riwayat siap dibuka.');
-    end if;
-    update public.customer_history_accounts
-      set failed_attempts=failed_attempts+1,
-          locked_until=case when failed_attempts+1>=5 then now()+interval '15 minutes' else null end
-      where phone=v_phone;
-    return jsonb_build_object('ok',false,'message','Nomor ini sudah memiliki PIN. PIN yang dimasukkan tidak cocok.');
-  end if;
-  insert into public.customer_history_accounts(phone,pin_hash) values(v_phone,crypt(p_pin,gen_salt('bf')));
-  return jsonb_build_object('ok',true,'message','PIN berhasil dibuat.');
+  insert into public.customer_history_accounts(phone,pin_hash,failed_attempts,locked_until)
+  values(v_phone,crypt(p_pin,gen_salt('bf')),0,null)
+  on conflict(phone) do update
+    set pin_hash=excluded.pin_hash,failed_attempts=0,locked_until=null;
+  return jsonb_build_object('ok',true,'message','PIN berhasil dibuat atau diperbarui.');
 end;
 $$;
-
 create or replace function public.get_customer_order_history(
   p_buyer_phone text,
   p_pin text
